@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SafeSearch Guard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      width: 380px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0f0f13;
+      color: #e0e0e0;
+      font-size: 13px;
+    }
+
+    /* HEADER */
+    .header {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      padding: 16px 18px;
+      border-bottom: 1px solid #1e1e2e;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-icon { font-size: 22px; }
+    .logo-text { font-size: 15px; font-weight: 700; color: #fff; letter-spacing: -0.3px; }
+    .logo-sub { font-size: 10px; color: #555; font-weight: 400; }
+
+    /* TOGGLE */
+    .toggle-wrap { display: flex; align-items: center; gap: 8px; }
+    .toggle-label { font-size: 11px; color: #666; }
+    .toggle { position: relative; width: 38px; height: 20px; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0;
+      background: #2a2a35; border-radius: 20px; cursor: pointer;
+      transition: 0.25s;
+    }
+    .slider::before {
+      content: ''; position: absolute;
+      width: 14px; height: 14px;
+      left: 3px; top: 3px;
+      background: #555; border-radius: 50%;
+      transition: 0.25s;
+    }
+    input:checked + .slider { background: #2563eb; }
+    input:checked + .slider::before { transform: translateX(18px); background: #fff; }
+
+    /* STATS BAR */
+    .stats {
+      display: flex;
+      background: #13131a;
+      border-bottom: 1px solid #1e1e2e;
+    }
+    .stat {
+      flex: 1; padding: 10px 0; text-align: center;
+      border-right: 1px solid #1e1e2e;
+    }
+    .stat:last-child { border-right: none; }
+    .stat-num { font-size: 18px; font-weight: 700; color: #fff; }
+    .stat-lbl { font-size: 10px; color: #444; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 1px; }
+
+    /* TABS */
+    .tabs {
+      display: flex;
+      background: #13131a;
+      border-bottom: 1px solid #1e1e2e;
+      padding: 0 8px;
+    }
+    .tab {
+      padding: 9px 12px; font-size: 12px; font-weight: 600;
+      color: #555; cursor: pointer; border-bottom: 2px solid transparent;
+      transition: 0.2s; border-radius: 0;
+    }
+    .tab:hover { color: #888; }
+    .tab.active { color: #2563eb; border-color: #2563eb; }
+
+    /* CONTENT */
+    .content { padding: 14px 16px; max-height: 340px; overflow-y: auto; }
+    .content::-webkit-scrollbar { width: 4px; }
+    .content::-webkit-scrollbar-track { background: transparent; }
+    .content::-webkit-scrollbar-thumb { background: #2a2a35; border-radius: 4px; }
+
+    /* TAB PANELS */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* CATEGORY SECTIONS */
+    .category { margin-bottom: 16px; }
+    .cat-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 8px; cursor: pointer;
+    }
+    .cat-title {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.8px;
+    }
+    .cat-icon { font-size: 13px; }
+    .cat-count {
+      background: #1e1e2e; color: #555; font-size: 10px;
+      padding: 2px 6px; border-radius: 10px; font-weight: 600;
+    }
+    .cat-toggle-btn {
+      font-size: 10px; color: #444; cursor: pointer;
+      background: none; border: none; padding: 2px 4px; color: #2563eb;
+    }
+    .cat-toggle-btn:hover { color: #3b82f6; }
+    .keyword-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    .keyword-tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: #1a1a22; border: 1px solid #2a2a35;
+      color: #aaa; padding: 3px 8px; border-radius: 4px;
+      font-size: 11px; transition: 0.15s;
+    }
+    .keyword-tag:hover { border-color: #444; }
+    .keyword-tag .del {
+      color: #444; cursor: pointer; font-size: 13px; line-height: 1;
+      padding: 0 1px;
+    }
+    .keyword-tag .del:hover { color: #ff4d4d; }
+
+    /* ADD FORM */
+    .add-form { margin-top: 12px; }
+    .add-row { display: flex; gap: 6px; margin-bottom: 6px; }
+    select, input[type="text"] {
+      background: #1a1a22; border: 1px solid #2a2a35; color: #ddd;
+      border-radius: 6px; padding: 7px 10px; font-size: 12px;
+      outline: none; font-family: inherit; transition: 0.15s;
+    }
+    select:focus, input[type="text"]:focus { border-color: #2563eb; }
+    select { width: 110px; flex-shrink: 0; }
+    input[type="text"] { flex: 1; }
+    .btn-add {
+      background: #2563eb; color: #fff; border: none;
+      border-radius: 6px; padding: 7px 14px; font-size: 12px;
+      font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: 0.2s;
+    }
+    .btn-add:hover { background: #1d4ed8; }
+
+    /* ABOUT PANEL */
+    .about-section { margin-bottom: 14px; }
+    .about-title { font-size: 11px; font-weight: 700; color: #555; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+    .engine-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    .engine-badge {
+      background: #1a1a22; border: 1px solid #2a2a35;
+      border-radius: 4px; padding: 4px 10px;
+      font-size: 11px; color: #888;
+    }
+    .info-text { font-size: 12px; color: #555; line-height: 1.6; }
+    .reset-btn {
+      width: 100%; margin-top: 12px;
+      background: transparent; border: 1px solid #2a2a35;
+      color: #555; border-radius: 6px; padding: 8px;
+      font-size: 12px; cursor: pointer; transition: 0.2s; font-family: inherit;
+    }
+    .reset-btn:hover { border-color: #ff4d4d55; color: #ff6b6b; }
+
+    /* STATUS BAR */
+    .status-bar {
+      padding: 8px 16px;
+      background: #0a0a10;
+      border-top: 1px solid #1e1e2e;
+      font-size: 10px; color: #333;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .status-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #22c55e; flex-shrink: 0;
+    }
+    .status-dot.off { background: #444; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      background: #1e1e2e; border: 1px solid #2a2a35;
+      color: #ccc; padding: 6px 14px; border-radius: 6px;
+      font-size: 11px; opacity: 0; transition: opacity 0.3s; pointer-events: none;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+
+    .empty-state { text-align: center; color: #333; padding: 20px 0; font-size: 12px; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <span class="logo-icon">🛡️</span>
+    <div>
+      <div class="logo-text">SafeSearch Guard</div>
+      <div class="logo-sub">Search Protection Extension</div>
+    </div>
+  </div>
+  <div class="toggle-wrap">
+    <span class="toggle-label" id="toggleLabel">ON</span>
+    <label class="toggle">
+      <input type="checkbox" id="enableToggle" checked />
+      <span class="slider"></span>
+    </label>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat">
+    <div class="stat-num" id="statBlocked">0</div>
+    <div class="stat-lbl">Blocked</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num" id="statKeywords">0</div>
+    <div class="stat-lbl">Keywords</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num" id="statCategories">4</div>
+    <div class="stat-lbl">Categories</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="keywords">Keywords</div>
+  <div class="tab" data-tab="add">Add / Remove</div>
+  <div class="tab" data-tab="about">About</div>
+</div>
+
+<div class="content">
+
+  <!-- KEYWORDS PANEL -->
+  <div class="panel active" id="tab-keywords">
+    <div id="categoriesContainer"></div>
+  </div>
+
+  <!-- ADD PANEL -->
+  <div class="panel" id="tab-add">
+    <div class="add-form">
+      <p style="color:#555;font-size:12px;margin-bottom:12px;line-height:1.5;">
+        Add custom keywords to block. Choose a category and type the phrase you want to restrict.
+      </p>
+      <div class="add-row">
+        <select id="newCategory">
+          <option value="hacking">🔓 Hacking</option>
+          <option value="adult">🔞 Adult</option>
+          <option value="malicious">☠️ Malicious</option>
+          <option value="scam">💀 Scam</option>
+          <option value="custom">✏️ Custom</option>
+        </select>
+        <input type="text" id="newKeyword" placeholder="e.g. hack a phone" maxlength="80" />
+        <button class="btn-add" id="addBtn">Add</button>
+      </div>
+    </div>
+    <div style="margin-top:16px;border-top:1px solid #1e1e2e;padding-top:14px;">
+      <p style="color:#555;font-size:11px;margin-bottom:10px;">Click ✕ on any keyword tag in the Keywords tab to remove it.</p>
+    </div>
+  </div>
+
+  <!-- ABOUT PANEL -->
+  <div class="panel" id="tab-about">
+    <div class="about-section">
+      <div class="about-title">Protected Search Engines</div>
+      <div class="engine-list">
+        <span class="engine-badge">🔍 Google</span>
+        <span class="engine-badge">🔍 Bing</span>
+        <span class="engine-badge">🔍 Yahoo</span>
+        <span class="engine-badge">🔍 DuckDuckGo</span>
+      </div>
+    </div>
+    <div class="about-section">
+      <div class="about-title">How It Works</div>
+      <p class="info-text">
+        SafeSearch Guard inspects every search query across supported engines. If a query matches any blocked keyword, the search is immediately blocked and replaced with a safe warning page.
+      </p>
+    </div>
+    <div class="about-section">
+      <div class="about-title">Categories</div>
+      <p class="info-text">
+        <strong style="color:#aaa">Hacking</strong> — Blocks queries about exploits, attacks & unauthorized access.<br/>
+        <strong style="color:#aaa">Adult</strong> — Blocks adult & explicit content searches.<br/>
+        <strong style="color:#aaa">Malicious</strong> — Blocks harmful, illegal & dangerous activity searches.<br/>
+        <strong style="color:#aaa">Scam</strong> — Blocks fraud-related search patterns.
+      </p>
+    </div>
+    <button class="reset-btn" id="resetBtn">↺ Reset to Default Keywords</button>
+  </div>
+
+</div>
+
+<div class="status-bar">
+  <div class="status-dot" id="statusDot"></div>
+  <span id="statusText">Protection active — monitoring searches</span>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="popup.js"></script>
+</body>
+</html>
